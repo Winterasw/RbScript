@@ -1,0 +1,239 @@
+--//==============================
+--// Follow Under Player + XYZ Sliders
+--//==============================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+
+local running = false
+local offsetX, offsetY, offsetZ = 0, -15, 0
+local targetName = ""
+
+--// GUI หลัก
+local gui = Instance.new("ScreenGui")
+gui.Name = "FollowUnderGui"
+gui.ResetOnSpawn = false
+gui.Parent = game.CoreGui
+
+-- Frame หลัก
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 300, 0, 400)
+mainFrame.Position = UDim2.new(0.3, 0, 0.3, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Visible = true
+mainFrame.Parent = gui
+
+-- Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 30)
+title.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+title.Text = "🌀 Loop Follow | By wxn"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.SourceSansBold
+title.TextSize = 16
+title.Parent = mainFrame
+
+
+
+-- ปุ่มปิด ❌
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 30, 0, 30)
+closeBtn.Position = UDim2.new(1, -35, 0, 0)
+closeBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.Font = Enum.Font.SourceSansBold
+closeBtn.TextSize = 16
+closeBtn.Parent = mainFrame
+
+-- ช่องชื่อ player
+local nameBox = Instance.new("TextBox")
+nameBox.Size = UDim2.new(1, -20, 0, 30)
+nameBox.Position = UDim2.new(0, 10, 0, 40)
+nameBox.PlaceholderText = "Player Name..."
+nameBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+nameBox.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+nameBox.Font = Enum.Font.SourceSans
+nameBox.TextSize = 16
+nameBox.Parent = mainFrame
+
+-- List แสดงผลชื่อผู้เล่น
+local playerList = Instance.new("ScrollingFrame")
+playerList.Size = UDim2.new(1, -20, 0, 90)
+playerList.Position = UDim2.new(0, 10, 0, 75)
+playerList.BackgroundColor3 = Color3.fromRGB(30,30,30)
+playerList.ScrollBarThickness = 6
+playerList.Parent = mainFrame
+
+local listLayout = Instance.new("UIListLayout")
+listLayout.Parent = playerList
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Padding = UDim.new(0,2)
+
+-- Slider Function
+local function createSlider(labelText, positionY, minVal, maxVal, defaultVal, callback)
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -20, 0, 20)
+	lbl.Position = UDim2.new(0, 10, 0, positionY)
+	lbl.BackgroundTransparency = 1
+	lbl.TextColor3 = Color3.fromRGB(255,255,255)
+	lbl.Font = Enum.Font.SourceSans
+	lbl.TextSize = 14
+	lbl.Text = string.format("%s: %.1f", labelText, defaultVal)
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Parent = mainFrame
+
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, -20, 0, 20)
+	frame.Position = UDim2.new(0, 10, 0, positionY + 20)
+	frame.BackgroundColor3 = Color3.fromRGB(50,50,50)
+	frame.Parent = mainFrame
+
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.new(0, 10, 1, 0)
+	button.Position = UDim2.new((defaultVal - minVal)/(maxVal - minVal), 0, 0, 0)
+	button.BackgroundColor3 = Color3.fromRGB(0,200,0)
+	button.Text = ""
+	button.Parent = frame
+
+	local dragging = false
+	button.MouseButton1Down:Connect(function() dragging = true end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = false
+		end
+	end)
+
+	RunService.RenderStepped:Connect(function()
+		if dragging then
+			local mouse = Players.LocalPlayer:GetMouse()
+			local relativeX = math.clamp(mouse.X - frame.AbsolutePosition.X, 0, frame.AbsoluteSize.X)
+			button.Position = UDim2.new(0, relativeX, 0, 0)
+			local val = minVal + (relativeX / frame.AbsoluteSize.X) * (maxVal - minVal)
+			lbl.Text = string.format("%s: %.1f", labelText, val)
+			callback(val)
+		end
+	end)
+end
+
+-- สร้าง slider X Y Z
+createSlider("Offset X", 170, -50, 50, offsetX, function(val) offsetX = val end)
+createSlider("Offset Y", 210, -50, 50, offsetY, function(val) offsetY = val end)
+createSlider("Offset Z", 250, -50, 50, offsetZ, function(val) offsetZ = val end)
+
+-- ปุ่ม Start/Stop
+local startBtn = Instance.new("TextButton")
+startBtn.Size = UDim2.new(1, -20, 0, 30)
+startBtn.Position = UDim2.new(0, 10, 0, 290)
+startBtn.Text = "▶ Start"
+startBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+startBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+startBtn.Font = Enum.Font.SourceSansBold
+startBtn.TextSize = 16
+startBtn.Parent = mainFrame
+
+-- ปุ่ม toggle UI
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(0, 30, 0, 30)
+toggleBtn.Position = UDim2.new(0, 10, 0, 10)
+toggleBtn.Text = "≡"
+toggleBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleBtn.Font = Enum.Font.SourceSansBold
+toggleBtn.TextSize = 18
+toggleBtn.Parent = gui
+
+toggleBtn.MouseButton1Click:Connect(function()
+	mainFrame.Visible = not mainFrame.Visible
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+	running = false
+	gui:Destroy()
+end)
+
+--// ฟังก์ชันหา player
+local function findPlayer(name)
+	name = name:lower():gsub("@","")
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Name:lower():find(name) or plr.DisplayName:lower():find(name) then
+			return plr
+		end
+	end
+end
+
+--// รีเฟรช list player
+local function refreshPlayerList(filter)
+	playerList:ClearAllChildren()
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer then
+			local lname = plr.Name:lower()
+			local dname = plr.DisplayName:lower()
+			if not filter or lname:find(filter:lower()) or dname:find(filter:lower()) then
+				local b = Instance.new("TextButton")
+				b.Parent = playerList
+				b.Text = plr.DisplayName.." (@"..plr.Name..")"
+				b.Size = UDim2.new(1, -5, 0, 22)
+				b.BackgroundColor3 = Color3.fromRGB(50,50,50)
+				b.TextColor3 = Color3.fromRGB(255,255,255)
+				b.Font = Enum.Font.SourceSans
+				b.TextSize = 14
+				b.MouseButton1Click:Connect(function()
+					nameBox.Text = plr.Name
+				end)
+			end
+		end
+	end
+end
+
+refreshPlayerList()
+nameBox:GetPropertyChangedSignal("Text"):Connect(function()
+	refreshPlayerList(nameBox.Text)
+end)
+Players.PlayerAdded:Connect(function() refreshPlayerList(nameBox.Text) end)
+Players.PlayerRemoving:Connect(function() refreshPlayerList(nameBox.Text) end)
+
+-- Loop แบบ Smooth อยู่ใต้ player
+RunService.Heartbeat:Connect(function()
+	if running and targetName ~= "" then
+		local target = findPlayer(targetName)
+		if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+			local targetHRP = target.Character.HumanoidRootPart
+			if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+				local myHRP = LocalPlayer.Character.HumanoidRootPart
+				myHRP.CFrame = CFrame.new(
+					targetHRP.Position.X + offsetX,
+					targetHRP.Position.Y + offsetY,
+					targetHRP.Position.Z + offsetZ
+				)
+			end
+		end
+	end
+end)
+
+-- ปุ่ม Start/Stop
+startBtn.MouseButton1Click:Connect(function()
+	if not running then
+		targetName = nameBox.Text
+		if targetName == "" then
+			startBtn.Text = "⚠️ ใส่ชื่อก่อน"
+			startBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+			task.wait(1)
+			startBtn.Text = "▶ Start"
+			startBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+			return
+		end
+		running = true
+		startBtn.Text = "⏹ Stop"
+		startBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+	else
+		running = false
+		startBtn.Text = "▶ Start"
+		startBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+	end
+end)
